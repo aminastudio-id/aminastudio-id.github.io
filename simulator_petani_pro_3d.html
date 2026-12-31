@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SIMULATOR PETANI PRO — 3D Prototype</title>
+<style>
+:root{--glass:rgba(17,34,24,.88);--line:#79956a;--gold:#ffe08a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc9dc;font-family:system-ui,Arial;color:#fff;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:9px 11px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0004}
+#top{top:8px;left:8px;right:8px;display:flex;align-items:center;justify-content:space-between;gap:7px;z-index:3}
+.brand{font-size:13px;font-weight:900;letter-spacing:.3px}.sub{font-size:9px;color:#c4d7b8}
+.stat{font-size:10px;color:#d5e4cb;min-width:45px}.stat b{display:block;font-size:14px;color:var(--gold)}
+#leftHud{position:fixed;left:9px;top:68px;z-index:3;font-size:11px;line-height:1.4;max-width:175px}
+#actions{position:fixed;right:9px;bottom:12px;z-index:4;display:flex;flex-direction:column;gap:7px;width:132px}
+button{border:0;border-radius:10px;padding:10px 8px;background:#c5e88b;color:#17301b;font-weight:800;font-size:12px;box-shadow:0 3px 8px #0003}
+button.alt{background:#e5e9d8}button:disabled{opacity:.45}
+#joystick{position:fixed;left:20px;bottom:22px;width:132px;height:132px;border-radius:50%;background:#eaf5df33;border:2px solid #f4f8e6a8;z-index:5;touch-action:none;box-shadow:0 4px 18px #0003}
+#stick{position:absolute;width:56px;height:56px;border-radius:50%;left:36px;top:36px;background:#d5edb7dd;border:2px solid #fff;box-shadow:0 3px 10px #0005}
+#hint{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;font-size:10px;background:#102218b8;padding:5px 9px;border-radius:12px;white-space:nowrap}
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:8;background:#14291feF;border:1px solid #9ab77e;border-radius:20px;padding:8px 13px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#0c1a12aa,#0c1a12dd);padding:20px}
+#startCard{max-width:340px;width:100%;background:#182d20;border:1px solid #78966b;border-radius:18px;padding:20px;text-align:center;box-shadow:0 12px 40px #0007}
+#startCard h1{font-size:22px;margin:4px 0 8px}#startCard p{font-size:13px;color:#d2dfc9;line-height:1.5}
+#startBtn{width:100%;padding:13px;font-size:15px;margin-top:8px}
+@media(min-width:700px){#joystick{width:150px;height:150px;left:28px;bottom:25px}#stick{left:44px;top:44px}#actions{width:160px;bottom:20px}button{font-size:13px;padding:12px}#hint{bottom:10px}}
+</style>
+</head>
+<body>
+<div id="top" class="panel">
+ <div><div class="brand">🌾 SIMULATOR PETANI PRO</div><div class="sub">3D THIRD PERSON • PROTOTIPE</div></div>
+ <div class="stat">💰 UANG<b id="money">Rp500</b></div>
+ <div class="stat">🌱 BENIH<b id="seeds">5</b></div>
+ <div class="stat">🌽 PANEN<b id="harvest">0</b></div>
+ <div class="stat">☀️ HARI<b id="day">1</b></div>
+</div>
+<div id="leftHud" class="panel">Misi: tanam, siram, lalu panen tanaman matang.</div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="actions">
+ <button id="plant">🌱 Tanam</button>
+ <button id="water" class="alt">💧 Siram</button>
+ <button id="harvestBtn" class="alt">🌽 Panen</button>
+ <button id="sell" class="alt">🧺 Jual panen</button>
+ <button id="next" class="alt">⏭ Hari berikutnya</button>
+</div>
+<div id="hint">Geser analog untuk bergerak • Geser area kanan untuk putar kamera</div>
+<div id="toast"></div>
+<div id="start"><div id="startCard"><div style="font-size:42px">🚜🌾</div><h1>SIMULATOR PETANI PRO</h1><p>Prototipe 3D dengan karakter petani, lahan, rumah, pohon, tanaman, dan kontrol analog. Gunakan analog kiri untuk bergerak dan geser layar kanan untuk memutar kamera.</p><button id="startBtn">MULAI BERMAIN</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id), toastEl=$('toast');
+function toast(s){toastEl.textContent=s;toastEl.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.style.opacity=0,1900)}
+if(!window.THREE){$('startCard').innerHTML='<h2>Grafis 3D belum termuat</h2><p>Periksa koneksi internet, lalu muat ulang Chrome.</p>';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9df);scene.fog=new THREE.Fog(0x9bc9df,35,85);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.insertBefore(renderer.domElement,document.body.firstChild);
+scene.add(new THREE.HemisphereLight(0xe6f6ff,0x536b3d,2));
+const sun=new THREE.DirectionalLight(0xfff0d0,2.4);sun.position.set(-12,20,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;scene.add(sun);
+const M=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const green=M(0x5d9947),darkGreen=M(0x276b37),soil=M(0x795136),wood=M(0x765039),cream=M(0xe9d4a7),roofMat=M(0x914a35),blue=M(0x3277bd),skin=M(0xc98d64),gold=M(0xe8bd55),leaf=M(0x278b42),ripe=M(0xffb52e);
+function mesh(geo,mat,parent,x=0,y=0,z=0){let o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;if(parent)parent.add(o);return o}
+function cube(parent,x,y,z,w,h,d,mat){return mesh(new THREE.BoxGeometry(w,h,d),mat,parent,x,y,z)}
+// world
+mesh(new THREE.PlaneGeometry(100,100),green,scene,0,-.12,0).rotation.x=-Math.PI/2;
+cube(scene,0,-.04,0,18,.1,17,green);
+cube(scene,0,-.005,8.4,18,.08,1.5,M(0xc4a879));
+cube(scene,-8,.02,0,3.8,.12,3.5,M(0x8a633f));
+// farmhouse, roof, door, windows
+cube(scene,-8,.95,-5,4,1.9,3.2,cream);
+let roof=mesh(new THREE.ConeGeometry(3.1,1.65,4),roofMat,scene,-8,2.65,-5);roof.rotation.y=Math.PI/4;
+cube(scene,-8,.65,-3.36,.8,1.3,.08,wood);
+for(let x of [-9.25,-6.75])cube(scene,x,1.2,-3.35,.55,.5,.08,M(0x79b6d2));
+// trees
+function tree(x,z){mesh(new THREE.CylinderGeometry(.17,.25,1.35,8),wood,scene,x,.68,z);let crown=mesh(new THREE.SphereGeometry(.95,12,10),darkGreen,scene,x,1.9,z);crown.scale.set(1,1.1,1)}
+[[-13,-8],[-14,5],[13,-9],[14,4],[8,-14],[-3,-14],[12,12]].forEach(a=>tree(...a));
+// fence
+for(let x=-5;x<=5;x+=1.5){cube(scene,x,.45,9.3,.09,.8,.09,wood);cube(scene,x,.45,-9.3,.09,.8,.09,wood)}
+for(let z=-9.3;z<=9.3;z+=1.5){cube(scene,-5.2,.45,z,.09,.8,.09,wood);cube(scene,5.2,.45,z,.09,.8,.09,wood)}
+// plots
+const plots=[],plotGroup=new THREE.Group();scene.add(plotGroup);
+for(let row=0;row<3;row++)for(let col=0;col<3;col++){let x=(col-1)*2.45,z=(row-1)*2.45+1.5;let bed=cube(plotGroup,x,.12,z,2.05,.22,2.05,soil);let edge=mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.08,.25,2.08)),M(0xc6a477),plotGroup,x,.12,z);plots.push({x,z,stage:0,wet:false,plant:null,marker:null,bed})}
+// small barn and water tank
+cube(scene,8,.9,-5,3.5,1.8,3, M(0xb9a078));let barnRoof=mesh(new THREE.ConeGeometry(2.7,1.3,4),roofMat,scene,8,2.2,-5);barnRoof.rotation.y=Math.PI/4;
+mesh(new THREE.CylinderGeometry(.65,.65,1.3,16),M(0x548da3),scene,10,.7,1);
+// tractor model
+const tractor=new THREE.Group();scene.add(tractor);cube(tractor,0,.65,0,1.5,.65,2.2,M(0x3c9b43));cube(tractor,0,1.25,-.25,1.05,.8,1.05,M(0x79b6d2,.35));cube(tractor,0,1.75,-.25,1.2,.12,1.2,M(0x27833b));
+for(let x of [-.85,.85])for(let z of [-.7,.72]){let w=mesh(new THREE.CylinderGeometry(z<0?.48:.34,z<0?.48:.34,.22,14),M(0x202521),tractor,x,z<0?.48:.34,z);w.rotation.z=Math.PI/2}
+tractor.position.set(9,0,5);tractor.rotation.y=-.3;
+// farmer character with body, head, hat, arms, legs
+const farmer=new THREE.Group();scene.add(farmer);
+const torso=cube(farmer,0,1.12,0,.65,.85,.38,blue);
+const head=mesh(new THREE.SphereGeometry(.27,16,12),skin,farmer,0,1.78,0);
+mesh(new THREE.CylinderGeometry(.34,.34,.12,16),gold,farmer,0,2.06,0);mesh(new THREE.ConeGeometry(.26,.24,16),gold,farmer,0,2.2,0);
+const armL=cube(farmer,-.43,1.1,0,.2,.68,.22,blue),armR=cube(farmer,.43,1.1,0,.2,.68,.22,blue);
+const legL=cube(farmer,-.19,.48,0,.23,.65,.25,M(0x3a3940)),legR=cube(farmer,.19,.48,0,.23,.65,.25,M(0x3a3940));
+farmer.position.set(0,0,6.5);
+let selected=null,money=500,seeds=5,harvest=0,day=1;
+function update(){ $('money').textContent='Rp'+money.toLocaleString('id-ID');$('seeds').textContent=seeds;$('harvest').textContent=harvest;$('day').textContent=day;['plant','water','harvestBtn'].forEach(id=>$(id).disabled=!selected)}
+function choose(p){if(selected?.marker)selected.marker.visible=false;selected=p;if(!p.marker){p.marker=mesh(new THREE.RingGeometry(.72,.88,28),M(0xffe46b),scene,p.x,.27,p.z);p.marker.rotation.x=-Math.PI/2}p.marker.visible=true;toast('Petak dipilih');update()}
+function plantModel(p){if(p.plant)scene.remove(p.plant);let g=new THREE.Group();let h=[0,.35,.65,1][p.stage];mesh(new THREE.CylinderGeometry(.045,.07,Math.max(.12,h),8),leaf,g,0,h/2,0);for(let i=0;i<Math.max(2,p.stage+1);i++){let l=mesh(new THREE.SphereGeometry(.22,10,8),leaf,g,Math.sin(i*2)*.22,h*.6,Math.cos(i*2)*.22);l.scale.set(1.5,.42,.65)}if(p.stage===3){mesh(new THREE.SphereGeometry(.23,12,10),ripe,g,.12,h+.18,.04);mesh(new THREE.SphereGeometry(.16,12,10),ripe,g,-.18,h+.12,-.1)}g.position.set(p.x,.25,p.z);scene.add(g);p.plant=g}
+function action(t){if(!selected){toast('Dekati dan pilih petak tanah.');return}let p=selected;if(t==='plant'){if(p.stage){toast('Petak sudah ditanami');return}if(!seeds){toast('Benih habis');return}seeds--;p.stage=1;p.wet=false;plantModel(p);toast('Benih berhasil ditanam')}
+if(t==='water'){if(!p.stage){toast('Belum ada tanaman');return}p.wet=true;toast('Tanaman sudah disiram')}
+if(t==='harvestBtn'){if(p.stage<3){toast('Tanaman belum matang');return}scene.remove(p.plant);p.plant=null;p.stage=0;p.wet=false;harvest++;toast('Panen berhasil +1')}
+update()}
+$('plant').onclick=()=>action('plant');$('water').onclick=()=>action('water');$('harvestBtn').onclick=()=>action('harvestBtn');
+$('sell').onclick=()=>{if(!harvest){toast('Belum ada hasil panen');return}let v=harvest*120;money+=v;harvest=0;toast('Panen terjual: Rp'+v.toLocaleString('id-ID'));update()};
+$('next').onclick=()=>{day++;let n=0;plots.forEach(p=>{if(p.stage&&p.wet){p.stage=Math.min(3,p.stage+1);p.wet=false;plantModel(p);n++}});toast('Hari '+day+': '+n+' tanaman tumbuh');update()};
+let yaw=0,camDist=8,camHeight=5.5;
+function cameraUpdate(){let target=farmer.position;camera.position.set(target.x+Math.sin(yaw)*camDist,target.y+camHeight,target.z+Math.cos(yaw)*camDist);camera.lookAt(target.x,target.y+1.1,target.z)}
+// analog joystick
+const joy=$('joystick'),stick=$('stick');let joyOn=false,jx=0,jy=0;
+function joyMove(e){let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.31,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}jx=dx/max;jy=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});function joyEnd(){joyOn=false;jx=jy=0;stick.style.transform='translate(0,0)'}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+// camera drag on right half
+let drag=false,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){drag=true;lastX=e.clientX}});renderer.domElement.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.008;lastX=e.clientX}});addEventListener('pointerup',()=>drag=false);
+// tap plots
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();renderer.domElement.addEventListener('click',e=>{if(e.clientX<innerWidth*.38)return;let r=renderer.domElement.getBoundingClientRect();ptr.x=e.clientX/r.width*2-1;ptr.y=-(e.clientY/r.height)*2+1;ray.setFromCamera(ptr,camera);let hit=ray.intersectObjects(plotGroup.children,false)[0];if(hit){let p=plots.reduce((a,b)=>Math.hypot(b.x-hit.object.position.x,b.z-hit.object.position.z)<Math.hypot(a.x-hit.object.position.x,a.z-hit.object.position.z)?b:a);choose(p)}});
+let last=performance.now(),walk=0;
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.04,(now-last)/1000);last=now;let speed=4.2,forward=-jy,side=jx;let len=Math.hypot(forward,side);if(len>.08){let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt;farmer.position.x+=dx;farmer.position.z+=dz;farmer.position.x=Math.max(-8,Math.min(8,farmer.position.x));farmer.position.z=Math.max(-8,Math.min(8,farmer.position.z));farmer.rotation.y=Math.atan2(dx,dz);walk+=dt*10;legL.rotation.x=Math.sin(walk)*.55;legR.rotation.x=-Math.sin(walk)*.55;armL.rotation.x=-Math.sin(walk)*.4;armR.rotation.x=Math.sin(walk)*.4}else{legL.rotation.x*=.8;legR.rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8}cameraUpdate();renderer.render(scene,camera)}
+cameraUpdate();update();requestAnimationFrame(loop);
+$('startBtn').onclick=()=>{$('start').style.display='none';toast('Selamat bermain! Dekati petak lalu ketuk untuk memilih.')};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body>
+</html>
