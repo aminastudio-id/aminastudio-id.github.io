@@ -1,1 +1,0 @@
-# aminastudio-id.github.io
