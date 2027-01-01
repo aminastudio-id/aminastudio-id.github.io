@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LUDO AMINA - Amina Studio (v1.0.0)</title>
   <!-- Integrasi Ikon Game & Portal Amina Studio -->
-  <link rel="icon" type="image/png" href="icon.png" />
-  <link rel="apple-touch-icon" href="icon.png" />
-  <meta property="og:image" content="icon.png" />
+  <link rel="icon" type="image/png" href="ludo-amina-icon.png" />
+  <link rel="apple-touch-icon" href="ludo-amina-icon.png" />
+  <meta property="og:image" content="ludo-amina-icon.png" />
   <meta name="theme-color" content="#0284c7" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,9 +17,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <style>
-    /* ==========================================================
-       1. BASE & RESPONSIVE MOBILE-FIRST SHELL (ZERO OVERLAP)
-       ========================================================== */
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -72,7 +69,6 @@
       }
     }
 
-    /* Pemisahan Nuansa: Menu Cerah Hangat vs Arena Gameplay Biru Laut Tenang */
     .bg-menu {
       background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 38%, #0284c7 100%);
     }
@@ -105,9 +101,6 @@
       text-shadow: 0 2px 0 rgba(15, 23, 42, 0.45);
     }
 
-    /* ==========================================================
-       2. PAPAN LUDO 15x15 TAJAM & WARNA SOLID
-       ========================================================== */
     .board-stage {
       width: 100%;
       padding: 0 10px;
@@ -222,9 +215,6 @@
       box-shadow: inset 0 0 8px rgba(255,255,255,0.45);
     }
 
-    /* ==========================================================
-       3. BIDAK KARAKTER 3D BERDIRI (FULL-BODY SVG + PEDESTAL)
-       ========================================================== */
     .pawn-3d {
       position: absolute;
       width: 28px;
@@ -280,9 +270,11 @@
       filter: drop-shadow(0 0 6px #38bdf8) drop-shadow(0 0 10px #38bdf8);
     }
 
+    /* REVISI: Hit-box pion lebih besar agar tidak macet / susah ditekan di HP */
     .pawn-movable {
       cursor: pointer;
-      z-index: 40 !important;
+      z-index: 60 !important;
+      pointer-events: auto !important;
     }
     .pawn-movable::before {
       content: '';
@@ -295,6 +287,13 @@
       box-shadow: 0 0 12px #facc15;
       animation: pulseRing 0.7s infinite alternate;
       z-index: 0;
+    }
+    .pawn-movable::after {
+      content: '';
+      position: absolute;
+      inset: -8px -6px -4px -6px;
+      background: transparent;
+      z-index: 65;
     }
     .pawn-movable .pawn-char-svg,
     .pawn-movable .pawn-pedestal {
@@ -309,9 +308,51 @@
       to   { transform: scale(1.22); opacity: 1; }
     }
 
-    /* ==========================================================
-       4. DADU 3D KUBUS PUTIH ASLI (ORISINAL)
-       ========================================================== */
+    /* REVISI: Arena Lemparan Dadu 3D di Tengah Papan */
+    .board-dice-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 80;
+    }
+    .board-dice-overlay.hidden {
+      display: none;
+    }
+    .board-dice-ripple {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 4px solid rgba(253, 224, 71, 0.95);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      opacity: 0;
+      transform: scale(0.35);
+    }
+    .board-dice-ripple.active {
+      animation: diceRipple 0.55s ease-out forwards;
+    }
+    @keyframes diceRipple {
+      0%   { opacity: 0.95; transform: scale(0.35); }
+      100% { opacity: 0; transform: scale(2.1); }
+    }
+    .board-dice-cube-wrap {
+      perspective: 320px;
+      transform: translateY(0) scale(1);
+    }
+    .board-dice-cube-wrap.throw-anim {
+      animation: diceThrowToCenter 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes diceThrowToCenter {
+      0%   { transform: translateY(150px) scale(0.55); opacity: 0.4; }
+      45%  { transform: translateY(-28px) scale(1.22); opacity: 1; }
+      75%  { transform: translateY(6px) scale(1.06); opacity: 1; }
+      90%  { transform: translateY(-6px) scale(1.02); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
     .dice-stage {
       perspective: 260px;
       width: 52px;
@@ -441,9 +482,6 @@
       animation: timerPulse 0.6s ease-in-out infinite;
     }
 
-    /* ==========================================================
-       5. LAYAR LOADING / SPLASH SCREEN (~4.5 DETIK)
-       ========================================================== */
     #loading-screen {
       position: fixed;
       inset: 0;
@@ -496,11 +534,7 @@
 </head>
 <body>
 
-  <!-- ==========================================================
-       LAYAR LOADING / SPLASH SCREEN (AMINA STUDIO - ~4.5 DETIK)
-       ========================================================== -->
   <div id="loading-screen" role="status" aria-live="polite">
-    <!-- Logo & Tanda Tangan AMINA STUDIO Transparan -->
     <div class="inline-flex items-center gap-2 pointer-events-none select-none">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-md">
         <path d="M3 18L5 7L9.5 11.5L12 5L14.5 11.5L19 7L21 18H3Z" fill="#fde047" stroke="#92400e" stroke-width="1.5" stroke-linejoin="round"/>
@@ -509,7 +543,6 @@
       <span class="text-sm font-black tracking-widest text-white" style="text-shadow: 0 2px 6px rgba(15,23,42,0.65);">AMINA STUDIO</span>
     </div>
 
-    <!-- Konten Tengah: Karakter Berganti-ganti (Tanpa Alas Bidak), Judul & Progress Bar -->
     <div class="flex flex-col items-center w-full max-w-xs text-center">
       <div class="splash-icon-float flex flex-col items-center justify-center mb-3">
         <div id="loadingCharacterBox" class="w-32 h-32 flex items-center justify-center drop-shadow-2xl"></div>
@@ -523,7 +556,6 @@
         v1.0.0 • Rilis Resmi
       </div>
 
-      <!-- Bar Progres Emas -->
       <div class="w-full mt-6">
         <div class="flex items-center justify-between text-xs font-extrabold text-white mb-1.5 px-1">
           <span id="loadingStatusText">Menyiapkan papan &amp; karakter...</span>
@@ -535,7 +567,6 @@
       </div>
     </div>
 
-    <!-- Tip Bermain di Bagian Bawah -->
     <div class="w-full max-w-xs text-center bg-slate-900/30 border border-white/25 rounded-2xl px-4 py-2.5 backdrop-blur-sm">
       <div id="loadingTipText" class="text-[11px] font-semibold text-sky-50 leading-snug">
         💡 Tips: Lempar dadu angka 6 untuk mengeluarkan bidak dari markas!
@@ -545,12 +576,8 @@
 
   <div class="app-shell bg-menu" id="appShell">
 
-    <!-- ==========================================================
-         LAYAR 1: MENU UTAMA (RAPI, TANPA TUMPUK)
-         ========================================================== -->
     <div id="menuScreen" class="flex flex-col w-full min-h-full pb-12">
 
-      <!-- Logo & Tanda Tangan AMINA STUDIO Transparan (Gaya PNG) -->
       <div class="flex justify-center pt-3 pb-1 pointer-events-none select-none">
         <div class="inline-flex items-center gap-1.5">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow">
@@ -561,7 +588,6 @@
         </div>
       </div>
 
-      <!-- Bar Atas: Profil, Koin, Diamond & Pengaturan -->
       <div class="px-4 flex items-center justify-between gap-2 mb-3 mt-1">
         <button type="button" onclick="AudioFX.click(); openModal('profileModal')" class="flex items-center gap-2 bg-white/95 rounded-2xl p-1.5 pr-3 shadow-md border-2 border-white active:scale-95 transition">
           <div id="menuAvatarBox" class="w-11 h-11 rounded-xl bg-sky-100 flex items-center justify-center text-2xl relative frame-clover overflow-hidden shrink-0">
@@ -598,12 +624,10 @@
         </div>
       </div>
 
-      <!-- Judul Game -->
       <div class="text-center px-4 mb-3">
         <div class="flex justify-center items-center gap-2.5 mb-1">
-          <!-- Lencana Ikon Game Mini (Fallback SVG jika icon.png belum diunggah) -->
           <div class="w-10 h-10 rounded-xl overflow-hidden border-2 border-white shadow-md bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shrink-0">
-            <img src="icon.png" alt="LUDO AMINA" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <img src="ludo-amina-icon.png" alt="LUDO AMINA" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
             <svg viewBox="0 0 24 24" class="hidden w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="3" y="3" width="18" height="18" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
               <circle cx="8" cy="8" r="1.6" fill="#0f172a"/>
@@ -625,7 +649,6 @@
         </div>
       </div>
 
-      <!-- Kartu Mode Permainan -->
       <div class="px-4 flex flex-col gap-3 flex-1">
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -639,7 +662,6 @@
           </button>
         </div>
 
-        <!-- Mabar Online -->
         <div class="bg-white/95 border-2 border-white rounded-2xl p-3.5 shadow-lg">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <div>
@@ -661,7 +683,6 @@
           </div>
         </div>
 
-        <!-- Mabar Lokal -->
         <div class="bg-white/95 border-2 border-white rounded-2xl p-3.5 shadow-md flex items-center justify-between gap-2">
           <div>
             <h2 class="font-game text-base font-bold text-blue-700 leading-tight">MABAR LOKAL</h2>
@@ -674,7 +695,6 @@
           </div>
         </div>
 
-        <!-- Lawan Bot -->
         <div class="bg-white/95 border-2 border-white rounded-2xl p-3.5 shadow-md flex items-center justify-between gap-2">
           <div>
             <h2 class="font-game text-base font-bold text-teal-700 leading-tight">LAWAN BOT / SOLO</h2>
@@ -688,7 +708,6 @@
 
       </div>
 
-      <!-- Navigasi Bawah -->
       <div class="px-4 mt-4">
         <div class="bg-white/95 border-2 border-white rounded-2xl p-2 grid grid-cols-4 gap-1.5 shadow-md">
           <button type="button" onclick="AudioFX.click(); openModal('shopModal')" class="flex flex-col items-center justify-center py-2 rounded-xl bg-sky-50 border border-sky-100 active:scale-95">
@@ -711,7 +730,6 @@
         </div>
       </div>
 
-      <!-- Footer Bersih -->
       <div class="px-4 mt-3 flex flex-col items-center gap-2">
         <div class="w-full grid grid-cols-2 gap-2.5">
           <button type="button" onclick="AudioFX.click(); openSupport()" class="btn-glossy py-2 px-3 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-300 to-orange-400 text-amber-950 text-[11px] font-extrabold border border-white flex items-center justify-center gap-1.5">
@@ -730,12 +748,8 @@
 
     </div>
 
-    <!-- ==========================================================
-         LAYAR 2: ARENA GAMEPLAY (BIRU LAUT TENANG)
-         ========================================================== -->
     <div id="gameScreen" class="hidden flex-col w-full min-h-full pb-10">
 
-      <!-- Logo & Tanda Tangan AMINA STUDIO Transparan (Gaya PNG) -->
       <div class="flex justify-center pt-2 pb-1 pointer-events-none select-none opacity-90">
         <div class="inline-flex items-center gap-1.5">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -746,7 +760,6 @@
         </div>
       </div>
 
-      <!-- Header Gameplay -->
       <div class="px-3 pb-2 flex items-center justify-between gap-2">
         <button type="button" onclick="AudioFX.click(); backToMenu()" class="bg-gradient-to-b from-sky-400 to-blue-600 border-2 border-sky-200 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow active:scale-95">
           ← Menu
@@ -765,7 +778,6 @@
         </div>
       </div>
 
-      <!-- Baris Pemain Atas (Merah & Hijau) -->
       <div class="px-3 grid grid-cols-2 gap-2 mb-2">
         <div id="card-red" class="flex items-center gap-2 bg-white rounded-xl p-1.5 border-2 border-red-500 shadow relative opacity-65 transition">
           <div class="w-9 h-9 rounded-lg bg-red-100 flex items-center justify-center text-xl border border-red-300 shrink-0" id="avatar-red">🐸</div>
@@ -786,14 +798,12 @@
         </div>
       </div>
 
-      <!-- PAPAN LUDO 15x15 -->
       <div class="board-stage flex items-center justify-center my-1">
         <div id="boardWrapper" class="board-wrapper theme-classic">
           <div id="ludoGrid" class="ludo-grid"></div>
         </div>
       </div>
 
-      <!-- Baris Pemain Bawah (Biru & Kuning) -->
       <div class="px-3 grid grid-cols-2 gap-2 mt-2">
         <div id="card-blue" class="flex items-center gap-2 bg-white rounded-xl p-1.5 border-2 border-blue-500 shadow relative opacity-65 transition">
           <div class="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center text-xl border border-blue-300 overflow-hidden shrink-0" id="avatar-blue">🐰</div>
@@ -814,7 +824,6 @@
         </div>
       </div>
 
-      <!-- Bar Giliran + Timer 15 Detik + Dadu 3D Kubus Putih -->
       <div class="mx-3 mt-2.5 p-3 rounded-2xl bg-slate-900/55 border border-white/15 flex items-center justify-between gap-3">
         <div class="flex-1 min-w-0">
           <div id="turnPrompt" class="font-game text-base font-bold text-white leading-tight truncate">Giliran Kamu!</div>
@@ -867,7 +876,6 @@
         </button>
       </div>
 
-      <!-- Tombol Voice Chat Besar & Jelas + Pesan Cepat + Stiker + Input Chat -->
       <div class="mx-3 mt-2.5 p-2.5 rounded-2xl bg-slate-900/75 border border-white/15 flex flex-col gap-2">
         <div class="flex items-center gap-2">
           <button type="button" id="micToggleBtn" onclick="AudioFX.click(); toggleMic()" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs border-2 border-emerald-200 shadow-lg active:scale-95 transition">
@@ -895,11 +903,6 @@
 
     </div>
 
-    <!-- ==========================================================
-         MODAL-MODAL
-         ========================================================== -->
-
-    <!-- PENGATURAN & LOGIN GOOGLE -->
     <div id="settingsModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-white w-full max-w-xs rounded-3xl p-4 shadow-2xl border-4 border-sky-400">
         <div class="flex justify-between items-center mb-3">
@@ -933,7 +936,6 @@
       </div>
     </div>
 
-    <!-- MASUK KODE RUANG -->
     <div id="joinRoomModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border-4 border-sky-400">
         <h3 class="font-game text-xl font-bold text-sky-700 text-center mb-1">Masuk Kode Ruang</h3>
@@ -946,7 +948,6 @@
       </div>
     </div>
 
-    <!-- LOGIN HARIAN BERUNTUN (7 HARI) -->
     <div id="dailyModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-gradient-to-b from-sky-500 to-blue-700 w-full max-w-sm rounded-3xl p-4 shadow-2xl border-4 border-yellow-300 max-h-[88vh] overflow-y-auto no-scrollbar">
         <div class="flex justify-between items-center mb-2">
@@ -961,7 +962,6 @@
       </div>
     </div>
 
-    <!-- LIGA KEJAYAAN -->
     <div id="leagueModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-gradient-to-b from-sky-500 to-blue-800 w-full max-w-sm rounded-3xl p-4 shadow-2xl border-4 border-yellow-300 max-h-[88vh] overflow-y-auto no-scrollbar">
         <div class="flex justify-between items-center mb-3">
@@ -1003,7 +1003,6 @@
       </div>
     </div>
 
-    <!-- TOKO / KARAKTER -->
     <div id="shopModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-gradient-to-b from-sky-600 to-indigo-700 w-full max-w-sm rounded-3xl p-4 shadow-2xl border-4 border-white max-h-[88vh] flex flex-col">
         <div class="flex justify-between items-center mb-2">
@@ -1035,7 +1034,6 @@
       </div>
     </div>
 
-    <!-- PROFIL PEMAIN -->
     <div id="profileModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-white w-full max-w-xs rounded-3xl p-4 shadow-2xl border-4 border-sky-400">
         <div class="flex justify-between items-center mb-3">
@@ -1062,7 +1060,6 @@
       </div>
     </div>
 
-    <!-- KEBIJAKAN & PRIVASI DETAIL -->
     <div id="privacyModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border-4 border-sky-500 max-h-[85vh] flex flex-col">
         <div class="flex justify-between items-center mb-2">
@@ -1096,7 +1093,6 @@
       </div>
     </div>
 
-    <!-- MODAL KEMENANGAN -->
     <div id="victoryModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4">
       <div class="bg-gradient-to-b from-yellow-200 to-amber-400 w-full max-w-xs rounded-3xl p-5 shadow-2xl border-4 border-white text-center">
         <div class="text-5xl mb-1">🏆</div>
@@ -1112,15 +1108,11 @@
       </div>
     </div>
 
-    <!-- NOTIFIKASI TOAST -->
     <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] bg-white text-sky-900 text-xs font-extrabold px-4 py-2 rounded-full shadow-xl border-2 border-sky-300 whitespace-nowrap"></div>
 
   </div>
 
   <script>
-    /* ==========================================================
-       0. LINK DUKUNGAN (LABEL BERSIH "Dukung Kami")
-       ========================================================== */
     const SUPPORT_URL = 'https://saweria.co/aminastudio';
 
     function openSupport() {
@@ -1132,9 +1124,6 @@
       }
     }
 
-    /* ==========================================================
-       1. WEB AUDIO API: MUSIK CERIA & EFEK SUARA LENGKAP
-       ========================================================== */
     const AudioFX = {
       ctx: null,
       bgmOn: true,
@@ -1279,9 +1268,40 @@
       dice() {
         if (!this.sfxOn) return;
         this.init();
-        [340, 480, 410, 560, 440, 520].forEach((f, i) => {
-          this.playTone(f, 0.045, 'triangle', 0.11, i * 0.05);
-        });
+        if (!this.ctx) return;
+        for (let i = 0; i < 4; i++) {
+          const t = this.ctx.currentTime + i * 0.065;
+          const bufferSize = this.ctx.sampleRate * 0.04;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1800 + i * 280;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.22, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(t);
+        }
+      },
+      diceBounce() {
+        if (!this.sfxOn) return;
+        this.init();
+        this.playTone(220, 0.055, 'triangle', 0.14);
+        this.playTone(150, 0.05, 'triangle', 0.1, 0.06);
+      },
+      turn() {
+        if (!this.sfxOn) return;
+        this.init();
+        this.playTone(523.25, 0.07, 'sine', 0.09);
+        this.playTone(659.25, 0.09, 'sine', 0.09, 0.06);
       },
       step() {
         if (!this.sfxOn) return;
@@ -1355,9 +1375,6 @@
       toast(AudioFX.sfxOn ? 'Efek suara ON' : 'Efek suara OFF');
     }
 
-    /* ==========================================================
-       2. STATE & LOCALSTORAGE
-       ========================================================== */
     const STORAGE_KEY = 'ludo_amina_v1_0_0';
     const RANDOM_NAMES = ['Bintang', 'Raka', 'Sora', 'Dina', 'Miko', 'Arif', 'Kai', 'Luna', 'Zara', 'Leo'];
 
@@ -1520,7 +1537,6 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    /* Profil */
     function randomizePlayerName() {
       const next = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
       document.getElementById('profileNameInput').value = next;
@@ -1563,7 +1579,6 @@
       toast('Profil berhasil disimpan!');
     }
 
-    /* Login Harian */
     function renderDailyModal() {
       const grid = document.getElementById('dailyGrid');
       grid.innerHTML = '';
@@ -1615,7 +1630,6 @@
       toast(`Klaim Beruntun Hari ${r.day}: +${r.coins} Koin!`);
     }
 
-    /* Toko */
     function renderShopModal() {
       const renderGroup = (elId, items, unlockedArr, selectedId, onBuy, isEmoji = false) => {
         const el = document.getElementById(elId);
@@ -1783,9 +1797,6 @@
       saveState();
     }
 
-    /* ==========================================================
-       3. MESIN GAME LUDO 15x15 (TURN LOCK, BOT & AUTO-PLAY AFK)
-       ========================================================== */
     const MAIN_PATH = [
       [6,1],[6,2],[6,3],[6,4],[6,5],
       [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],
@@ -1939,6 +1950,24 @@
         }
         grid.appendChild(inner);
       });
+
+      const diceOverlay = document.createElement('div');
+      diceOverlay.id = 'boardDiceOverlay';
+      diceOverlay.className = 'board-dice-overlay hidden';
+      diceOverlay.innerHTML = `
+        <div id="boardDiceRipple" class="board-dice-ripple"></div>
+        <div id="boardDiceWrap" class="board-dice-cube-wrap">
+          <div id="boardDiceCube" class="dice-cube">
+            <div class="dice-face face-1"><span></span><span></span><span></span><span></span><span class="pip pip-red"></span><span></span><span></span><span></span><span></span></div>
+            <div class="dice-face face-2"><span class="pip"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-3"><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-4"><span class="pip"></span><span></span><span class="pip"></span><span></span><span></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-5"><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span><span></span><span class="pip"></span></div>
+            <div class="dice-face face-6"><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span><span class="pip"></span><span></span><span class="pip"></span></div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(diceOverlay);
 
       const home = document.createElement('div');
       home.className = 'center-home';
@@ -2165,9 +2194,9 @@
       if (p.afkCount >= 3) {
         p.autoMode = true;
         updatePlayerCards();
-        toast(`${p.name} 3x AFK! Mode Otomatis aktif.`);
+        toast(`${p.name} AFK 3/3! Mode Otomatis aktif.`);
       } else {
-        toast('Waktu habis! Giliran dijalankan otomatis.');
+        toast(`Waktu habis! AFK ${p.afkCount}/3 • Giliran otomatis.`);
       }
 
       if (!game.rolled) {
@@ -2236,42 +2265,70 @@
       document.getElementById('rollDiceBtn').disabled = true;
       AudioFX.dice();
 
-      const cube = document.getElementById('diceCube');
-      cube.classList.add('rolling');
+      const smallCube = document.getElementById('diceCube');
+      const overlay = document.getElementById('boardDiceOverlay');
+      const wrap = document.getElementById('boardDiceWrap');
+      const bigCube = document.getElementById('boardDiceCube');
+      const ripple = document.getElementById('boardDiceRipple');
+
+      smallCube.classList.add('rolling');
+      if (overlay && wrap && bigCube && ripple) {
+        overlay.classList.remove('hidden');
+        wrap.classList.remove('throw-anim');
+        ripple.classList.remove('active');
+        void wrap.offsetWidth;
+        wrap.classList.add('throw-anim');
+        bigCube.classList.add('rolling');
+      }
 
       setTimeout(() => {
         if (!game) return;
-        cube.classList.remove('rolling');
         const result = 1 + Math.floor(Math.random() * 6);
         game.dice = result;
         game.rolling = false;
         game.rolled = true;
-        cube.style.transform = DICE_ROTATIONS[result];
 
-        const curColor = game.activeColors[game.turnIdx];
-        const curPlayer = game.players[curColor];
-        const isAutomated = isAuto || curPlayer.isBot || curPlayer.autoMode;
-        const movable = getMovablePawns(curColor, result);
+        smallCube.classList.remove('rolling');
+        smallCube.style.transform = DICE_ROTATIONS[result];
 
-        if (movable.length === 0) {
-          toast('Tidak ada langkah, giliran lewat...');
-          document.getElementById('turnSub').textContent = 'Tidak ada langkah, giliran lewat...';
-          botTimer = setTimeout(() => nextTurn(false), 1100);
-          return;
+        if (bigCube && ripple) {
+          bigCube.classList.remove('rolling');
+          bigCube.style.transform = DICE_ROTATIONS[result];
+          ripple.classList.add('active');
         }
+        AudioFX.diceBounce();
 
-        if (isAutomated) {
-          renderPawns3D();
-          botTimer = setTimeout(() => {
-            const pick = chooseBestBotMove(curColor, movable, result);
-            movePawn(curColor, pick);
-          }, 650);
-        } else {
-          renderPawns3D();
-          document.getElementById('turnSub').textContent = 'Ketuk bidak yang melompat!';
-          resetTurnTimer();
-        }
-      }, 520);
+        setTimeout(() => {
+          if (overlay) overlay.classList.add('hidden');
+          if (!game) return;
+
+          const curColor = game.activeColors[game.turnIdx];
+          const curPlayer = game.players[curColor];
+          const isAutomated = isAuto || curPlayer.isBot || curPlayer.autoMode;
+          const movable = getMovablePawns(curColor, result);
+
+          if (movable.length === 0) {
+            toast('Tidak ada langkah, giliran lewat...');
+            document.getElementById('turnSub').textContent = 'Tidak ada langkah, giliran lewat...';
+            botTimer = setTimeout(() => nextTurn(false), 900);
+            return;
+          }
+
+          if (isAutomated) {
+            renderPawns3D();
+            botTimer = setTimeout(() => {
+              const pick = chooseBestBotMove(curColor, movable, result);
+              movePawn(curColor, pick);
+            }, 550);
+          } else {
+            renderPawns3D();
+            document.getElementById('turnSub').textContent = result === 6
+              ? 'Angka 6! Ketuk pion yang melompat.'
+              : 'Ketuk bidak yang melompat!';
+            resetTurnTimer();
+          }
+        }, 420);
+      }, 620);
     }
 
     function chooseBestBotMove(color, movableIds, dice) {
@@ -2383,6 +2440,7 @@
         toast('Giliran ekstra!');
       }
       renderPawns3D();
+      AudioFX.turn();
       updateTurnUI();
     }
 
@@ -2449,15 +2507,10 @@
       if (AudioFX.bgmOn) AudioFX.startBGM('menu');
     }
 
-    // Inisialisasi Aplikasi
     updateCurrenciesUI();
     applyAvatarUI();
     syncAudioUI();
 
-    /* ==========================================================
-       4. LOGIKA LAYAR LOADING / SPLASH SCREEN (~4.5 DETIK)
-          Menampilkan 4 jenis karakter (tanpa alas bidak) berganti-ganti
-       ========================================================== */
     (function runSplashScreen() {
       const screen = document.getElementById('loading-screen');
       const bar = document.getElementById('loadingBarFill');
